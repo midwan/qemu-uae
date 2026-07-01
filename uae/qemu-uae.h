@@ -19,9 +19,11 @@ bool main_loop_should_exit(void);
 
 /* qemu-uae-cpu.c */
 
-bool qemu_uae_main_loop_should_exit(void);
+bool qemu_uae_ppc_take_flush_jit_request(void);
 
 /* qemu-uae-main.c */
+
+bool qemu_uae_main_loop_should_exit(void);
 
 void qemu_uae_set_started(void);
 void qemu_uae_wait_until_started(void);

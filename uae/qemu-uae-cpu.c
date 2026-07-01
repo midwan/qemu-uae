@@ -22,6 +22,7 @@
 #include "hw/ppc/ppc.h"
 #include "hw/boards.h"
 #include "qemu/log.h"
+#include "qemu/atomic.h"
 #include "hw/ide.h"
 #include "hw/loader.h"
 #include "cpu-models.h"
@@ -45,6 +46,8 @@ static struct {
     QemuThread pause_thread;
     uint32_t hid1;
 } state;
+
+static int uae_ppc_flush_jit_requested;
 
 static uint64_t indirect_read(void *opaque, hwaddr addr, unsigned size)
 {
@@ -306,6 +309,19 @@ void ppc_cpu_map_memory(PPCMemoryRegion *regions, int count)
 void qemu_uae_ppc_external_interrupt(bool enable)
 {
     ppc_set_irq(state.cpu, PPC_INTERRUPT_EXT, enable ? 1 : 0);
+}
+
+bool qemu_uae_ppc_take_flush_jit_request(void)
+{
+    return atomic_xchg(&uae_ppc_flush_jit_requested, 0) != 0;
+}
+
+void PPCCALL ppc_cpu_flush_jit(void)
+{
+    atomic_mb_set(&uae_ppc_flush_jit_requested, 1);
+    if (state.cpu) {
+        cpu_exit(CPU(state.cpu));
+    }
 }
 
 int qemu_uae_lock(int type)

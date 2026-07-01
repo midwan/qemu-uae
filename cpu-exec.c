@@ -22,6 +22,9 @@
 #include "tcg.h"
 #include "qemu/atomic.h"
 #include "sysemu/qtest.h"
+#ifdef QEMU_UAE
+#include "uae/qemu-uae.h"
+#endif
 
 void cpu_loop_exit(CPUState *cpu)
 {
@@ -604,6 +607,12 @@ int cpu_exec(CPUArchState *env)
                     cpu->exception_index = EXCP_INTERRUPT;
                     cpu_loop_exit(cpu);
                 }
+#ifdef QEMU_UAE
+                if (qemu_uae_ppc_take_flush_jit_request()) {
+                    tb_flush(env);
+                    next_tb = 0;
+                }
+#endif
                 spin_lock(&tcg_ctx.tb_ctx.tb_lock);
                 have_tb_lock = true;
                 tb = tb_find_fast(env);
